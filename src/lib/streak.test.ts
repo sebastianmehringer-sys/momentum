@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, weekStart } from './dates'
 import { dailyStreak, weekCount, weeklyStreak } from './streak'
+import { weeklyDueToday } from '../../supabase/functions/_shared/core.ts'
 
 // Samstag, 14.11.2026 – die Woche läuft von Mo 09.11. bis So 15.11.
 const TODAY = '2026-11-14'
@@ -40,6 +41,28 @@ describe('Täglicher Streak', () => {
   })
   it('eine Lücke beendet die Zählung', () => {
     expect(dailyStreak(set('2026-11-09', '2026-11-10', '2026-11-12', '2026-11-13'), TODAY)).toBe(2)
+  })
+})
+
+describe('Wochen-Gewohnheit: wann wird es knapp?', () => {
+  // Woche Mo 09.11. – So 15.11.2026, 2-mal pro Woche
+  const days = ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15']
+
+  it('0 erledigt: erst ab Samstag offen', () => {
+    expect(days.map((d) => weeklyDueToday(set(), 2, d))).toEqual([false, false, false, false, false, true, true])
+  })
+  it('1 erledigt: erst am Sonntag offen', () => {
+    expect(days.slice(1).map((d) => weeklyDueToday(set('2026-11-09'), 2, d))).toEqual([false, false, false, false, false, true])
+  })
+  it('Ziel erreicht oder heute schon abgehakt: nicht offen', () => {
+    expect(weeklyDueToday(set('2026-11-09', '2026-11-10'), 2, '2026-11-15')).toBe(false)
+    expect(weeklyDueToday(set('2026-11-14'), 2, '2026-11-14')).toBe(false)
+  })
+  it('alte Wochen zählen nicht mit', () => {
+    expect(weeklyDueToday(set('2026-11-07', '2026-11-08'), 2, '2026-11-14')).toBe(true)
+  })
+  it('5-mal pro Woche, 0 erledigt: ab Mittwoch offen', () => {
+    expect(days.map((d) => weeklyDueToday(set(), 5, d))).toEqual([false, false, true, true, true, true, true])
   })
 })
 

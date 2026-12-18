@@ -74,6 +74,19 @@ export function weeklyStreak(checked: Set<string>, timesPerWeek: number, today: 
   return streak
 }
 
+/**
+ * Wochen-Gewohnheit: Zählt sie heute als offen? Nur wenn es knapp wird, also wenn die
+ * verbleibenden Tage der Woche (inkl. heute) nicht mehr als die noch fehlenden Male sind.
+ * Beispiel 2-mal pro Woche: 0 erledigt → ab Samstag offen, 1 erledigt → erst Sonntag.
+ */
+export function weeklyDueToday(checked: Set<string>, timesPerWeek: number, today: string): boolean {
+  if (checked.has(today)) return false
+  const missing = Math.max(1, timesPerWeek) - weekCount(checked, today)
+  if (missing <= 0) return false
+  const remaining = 7 - daysBetween(weekStart(today), today) // Mo = 7 … So = 1
+  return remaining <= missing
+}
+
 /** Längste Folge von Tagen am Stück, die es je gab */
 export function longestDailyStreak(checked: Set<string>): number {
   let best = 0

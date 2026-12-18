@@ -104,7 +104,7 @@ export default function TodayPage() {
             {habits.length === 0
               ? 'Willkommen bei Momentum'
               : habitsDone === habits.length
-                ? 'Alle Gewohnheiten geschafft 🎉'
+                ? 'Für heute alles geschafft 🎉'
                 : `Noch ${habits.length - habitsDone} ${habits.length - habitsDone === 1 ? 'Gewohnheit' : 'Gewohnheiten'} offen`}
           </p>
           <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -133,7 +133,7 @@ export default function TodayPage() {
                 className="card flex flex-col items-center gap-2 p-3 text-center transition-shadow hover:shadow-md"
               >
                 <Ring ratio={progress.ratio!} color={colorOf(event.category_id)} />
-                <span className="line-clamp-2 text-xs leading-tight font-medium">{event.title}</span>
+                <span className="title-clamp w-full text-xs leading-tight font-medium">{event.title}</span>
               </Link>
             ))}
           </div>
@@ -142,7 +142,7 @@ export default function TodayPage() {
 
       {habits.length > 0 && (
         <Section title="Gewohnheiten heute" link={{ to: '/gewohnheiten', label: 'Alle' }}>
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 gap-2">
             {habits.map(({ habit, checked }) => (
               <HabitCard
                 key={habit.id}
@@ -177,10 +177,12 @@ export default function TodayPage() {
                 <Link to={`/ereignisse/${e.id}`} className="flex items-center gap-3 py-2.5">
                   <span className="h-8 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: colorOf(e.category_id) }} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{e.title}</span>
+                    <span className="title-clamp block text-sm font-medium">{e.title}</span>
                     <span className="block text-xs text-slate-500 dark:text-slate-400">{formatDate(e.due_date!)}</span>
                   </span>
-                  <span className="shrink-0 text-sm font-semibold">{countdownLabel(e.due_date!)}</span>
+                  <span className="max-w-[45%] shrink-0 text-right text-sm font-semibold">
+                    {countdownLabel(e.due_date!)}
+                  </span>
                 </Link>
               </li>
             ))}

@@ -85,6 +85,32 @@ describe('Abend-Check', () => {
   })
 })
 
+describe('Abend-Check bei Wochen-Gewohnheiten', () => {
+  // Montag 09.11. … Sonntag 15.11.2026
+  const onDay = (today: string) => clock(20, { today, isSunday: today === '2026-11-15' })
+  const gym: NotifyInput = { ...base, habits: [habit('Gym', 'weekly', 2)] }
+
+  it('2-mal pro Woche, 0 erledigt: montags bis freitags keine Erinnerung, ab Samstag schon', () => {
+    for (const day of ['2026-11-09', '2026-11-11', '2026-11-13']) expect(buildCandidates(gym, onDay(day))).toEqual([])
+    expect(buildCandidates(gym, onDay('2026-11-14'))[0].body).toBe('Noch 1 Gewohnheit offen')
+    expect(buildCandidates(gym, onDay('2026-11-15'))).toHaveLength(1)
+  })
+  it('2-mal pro Woche, 1 erledigt: erst am Sonntag', () => {
+    const one: NotifyInput = { ...gym, habit_checks: checks('Gym', '2026-11-10') }
+    expect(buildCandidates(one, onDay('2026-11-14'))).toEqual([])
+    expect(buildCandidates(one, onDay('2026-11-15'))).toHaveLength(1)
+  })
+  it('tägliche Gewohnheiten zählen weiter jeden Abend', () => {
+    const mixed: NotifyInput = { ...gym, habits: [habit('Gym', 'weekly', 2), habit('Lesen')] }
+    expect(buildCandidates(mixed, onDay('2026-11-09'))[0].body).toBe('Noch 1 Gewohnheit offen')
+  })
+  it('hält morgens keinen Platz frei, wenn abends nichts offen sein wird', () => {
+    const c = (kind: 'countdown1' | 'countdown7') => ({ kind, ref: 'r', title: '', body: '', url: '/' })
+    const chosen = selectToSend([c('countdown1'), c('countdown7')], new Set(), 0, gym, clock(9, { today: '2026-11-09' }))
+    expect(chosen).toHaveLength(2)
+  })
+})
+
 describe('Countdown', () => {
   const input: NotifyInput = {
     ...base,
@@ -128,6 +154,33 @@ describe('Erfolg', () => {
     expect(buildCandidates(streak(7), clock(13))[0].title).toBe('7 Tage am Stück 🔥')
     expect(buildCandidates(streak(30), clock(13))).toHaveLength(1)
     expect(buildCandidates(streak(8), clock(13))).toEqual([])
+  })
+  it('Wochen-Gewohnheiten: Meilensteine bei 4, 12 und 52 Wochen', () => {
+    // 1-mal pro Woche, jeweils samstags; heute (Sa 14.11.) abgehakt
+    const weeks = (n: number): NotifyInput => ({
+      ...base,
+      habits: [habit('Gym', 'weekly', 1)],
+      habit_checks: checks('Gym', ...Array.from({ length: n }, (_, i) => new Date(Date.UTC(2026, 10, 14 - 7 * i)).toISOString().slice(0, 10))),
+    })
+    const [c] = buildCandidates(weeks(4), clock(13))
+    expect(c.title).toBe('4 Wochen am Stück 🔥')
+    expect(c.body).toBe('Gym: Streak-Meilenstein erreicht!')
+    expect(c.ref).toBe('streak:Gym:4w:2026-11-09')
+    expect(buildCandidates(weeks(12), clock(13))[0].title).toBe('12 Wochen am Stück 🔥')
+    expect(buildCandidates(weeks(52), clock(13))[0].title).toBe('52 Wochen am Stück 🔥')
+    expect(buildCandidates(weeks(5), clock(13))).toEqual([])
+    expect(buildCandidates(weeks(7), clock(13))).toEqual([])
+  })
+  it('Wochen-Meilenstein erst, wenn das Wochenziel erreicht und heute abgehakt ist', () => {
+    const prev = ['2026-10-19', '2026-10-20', '2026-10-26', '2026-10-27', '2026-11-02', '2026-11-03']
+    const input = (...thisWeek: string[]): NotifyInput => ({
+      ...base,
+      habits: [habit('Gym', 'weekly', 2)],
+      habit_checks: checks('Gym', ...prev, ...thisWeek),
+    })
+    expect(buildCandidates(input('2026-11-14'), clock(13))).toEqual([]) // erst 1 von 2
+    expect(buildCandidates(input('2026-11-10', '2026-11-12'), clock(13))).toEqual([]) // heute nicht abgehakt
+    expect(buildCandidates(input('2026-11-10', '2026-11-14'), clock(13))[0].title).toBe('4 Wochen am Stück 🔥')
   })
   it('meldet den Meilenstein erst, wenn heute abgehakt ist', () => {
     const input: NotifyInput = { ...base, habits: [habit('Lesen')], habit_checks: checks('Lesen', ...daysBefore(7)) }

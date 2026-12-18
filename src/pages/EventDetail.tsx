@@ -60,7 +60,7 @@ function Checklist({ event, subtasks }: { event: EventItem; subtasks: Subtask[] 
             >
               {s.done && <Check className="h-4 w-4" />}
             </button>
-            <span className={`min-w-0 flex-1 py-1.5 text-sm ${s.done ? 'text-slate-400 line-through' : ''}`}>
+            <span className={`min-w-0 flex-1 py-1.5 text-sm wrap-anywhere ${s.done ? 'text-slate-400 line-through' : ''}`}>
               {s.title}
             </span>
             <button
@@ -178,7 +178,7 @@ export default function EventDetailPage() {
               {event.source === 'calendar' && ' · aus dem Kalender'}
               {event.status !== 'active' && ' · ✅ Erledigt'}
             </p>
-            <h2 className="mt-1 text-xl font-bold break-words">{event.title}</h2>
+            <h2 className="mt-1 text-xl font-bold wrap-anywhere">{event.title}</h2>
           </div>
           <div className="flex shrink-0">
             <button type="button" className="btn btn-ghost px-2" onClick={() => setEditing(true)} aria-label="Bearbeiten">

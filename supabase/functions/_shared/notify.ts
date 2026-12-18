@@ -2,7 +2,7 @@
 // gesendet werden dürfen (höchstens 2 pro Tag, nach Wichtigkeit).
 // Reine Logik ohne Datenbankzugriff, damit sie sich testen lässt.
 
-import { addDays, berlinDate, dailyStreak, weekCount } from './core.ts'
+import { addDays, berlinDate, dailyStreak, weekCount, weeklyDueToday, weeklyStreak } from './core.ts'
 
 export type NotificationKind = 'achievement' | 'countdown1' | 'evening' | 'countdown7' | 'weekly'
 
@@ -19,7 +19,10 @@ export const MAX_PER_DAY = 2
 export const COUNTDOWN_HOUR = 9
 export const WEEKLY_HOUR = 19
 export const EVENING_HOUR = 20
+/** Meilensteine für tägliche Gewohnheiten (Tage am Stück) */
 export const STREAK_MILESTONES = [7, 30, 100]
+/** Meilensteine für Wochen-Gewohnheiten (Wochen am Stück mit erreichtem Ziel) */
+export const WEEKLY_STREAK_MILESTONES = [4, 12, 52]
 
 export interface Candidate {
   kind: NotificationKind
@@ -90,6 +93,26 @@ function checkedByHabit(input: NotifyInput): Map<string, Set<string>> {
   return map
 }
 
+/**
+ * Gewohnheiten, die heute noch offen sind: tägliche ohne Häkchen und Wochen-Gewohnheiten,
+ * bei denen es knapp wird (siehe weeklyDueToday). bestStreak = längster laufender Tages-Streak.
+ */
+export function openHabitsToday(input: NotifyInput, clock: Clock): { open: number; bestStreak: number } {
+  const checked = checkedByHabit(input)
+  let open = 0
+  let bestStreak = 0
+  for (const h of activeHabits(input)) {
+    const days = checked.get(h.id) ?? new Set<string>()
+    if (h.frequency === 'weekly') {
+      if (weeklyDueToday(days, h.times_per_week ?? 1, clock.today)) open++
+    } else if (!days.has(clock.today)) {
+      open++
+      bestStreak = Math.max(bestStreak, dailyStreak(days, clock.today))
+    }
+  }
+  return { open, bestStreak }
+}
+
 function join(titles: string[]): string {
   return titles.length <= 2 ? titles.join(' und ') : `${titles.slice(0, 2).join(', ')} und ${titles.length - 2} weitere`
 }
@@ -136,18 +159,33 @@ export function buildCandidates(input: NotifyInput, clock: Clock): Candidate[] {
       })
     }
     for (const h of activeHabits(input)) {
-      if (h.frequency !== 'daily') continue
       const days = checked.get(h.id) ?? new Set<string>()
       if (!days.has(clock.today)) continue
-      const streak = dailyStreak(days, clock.today)
-      if (!STREAK_MILESTONES.includes(streak)) continue
-      out.push({
-        kind: 'achievement',
-        ref: `streak:${h.id}:${streak}:${clock.today}`,
-        title: `${streak} Tage am Stück 🔥`,
-        body: `${h.title}: Streak-Meilenstein erreicht!`,
-        url: '/gewohnheiten',
-      })
+
+      if (h.frequency === 'daily') {
+        const streak = dailyStreak(days, clock.today)
+        if (!STREAK_MILESTONES.includes(streak)) continue
+        out.push({
+          kind: 'achievement',
+          ref: `streak:${h.id}:${streak}:${clock.today}`,
+          title: `${streak} Tage am Stück 🔥`,
+          body: `${h.title}: Streak-Meilenstein erreicht!`,
+          url: '/gewohnheiten',
+        })
+      } else {
+        // Zählt erst, wenn das Wochenziel diese Woche erreicht ist; einmal pro Woche
+        const goal = h.times_per_week ?? 1
+        if (weekCount(days, clock.today) < goal) continue
+        const streak = weeklyStreak(days, goal, clock.today)
+        if (!WEEKLY_STREAK_MILESTONES.includes(streak)) continue
+        out.push({
+          kind: 'achievement',
+          ref: `streak:${h.id}:${streak}w:${clock.monday}`,
+          title: `${streak} Wochen am Stück 🔥`,
+          body: `${h.title}: Streak-Meilenstein erreicht!`,
+          url: '/gewohnheiten',
+        })
+      }
     }
   }
 
@@ -161,18 +199,7 @@ export function buildCandidates(input: NotifyInput, clock: Clock): Candidate[] {
 
   // --- Abend-Check: nur wenn Gewohnheiten offen sind ------------------------
   if (settings.notify_evening && clock.hour === EVENING_HOUR) {
-    let open = 0
-    let bestStreak = 0
-    for (const h of activeHabits(input)) {
-      const days = checked.get(h.id) ?? new Set<string>()
-      if (days.has(clock.today)) continue
-      if (h.frequency === 'weekly') {
-        if (weekCount(days, clock.today) < (h.times_per_week ?? 1)) open++
-      } else {
-        open++
-        bestStreak = Math.max(bestStreak, dailyStreak(days, clock.today))
-      }
-    }
+    const { open, bestStreak } = openHabitsToday(input, clock)
     if (open > 0) {
       const streak = bestStreak > 0 ? ` – Streak: ${bestStreak} ${bestStreak === 1 ? 'Tag' : 'Tage'} 🔥` : ''
       out.push({
@@ -213,7 +240,7 @@ export function selectToSend(
   clock: Clock,
 ): Candidate[] {
   const eveningStillPossible =
-    input.settings.notify_evening && clock.hour < EVENING_HOUR && activeHabits(input).length > 0
+    input.settings.notify_evening && clock.hour < EVENING_HOUR && openHabitsToday(input, clock).open > 0
 
   const chosen: Candidate[] = []
   let sent = sentToday

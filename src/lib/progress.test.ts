@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { countdownLabel, daysBetween } from './dates'
+import { countdownLabel, daysBetween, formatDuration } from './dates'
 import type { EventItem, Subtask } from './db'
 import { eventProgress, parseNumber } from './progress'
 
@@ -60,6 +60,29 @@ describe('Datum', () => {
     expect(countdownLabel('2026-11-15')).toBe('morgen')
     expect(countdownLabel('2026-11-14')).toBe('heute')
     expect(countdownLabel('2026-11-11')).toBe('vor 3 Tagen')
+  })
+  it('schreibt lange Zeiträume in Jahren, Monaten und Tagen', () => {
+    // 525 Tage ab 14.11.2026 = 23.04.2028
+    expect(countdownLabel('2028-04-23')).toBe('noch 1 Jahr, 5 Monate')
+    expect(countdownLabel('2028-06-20')).toBe('noch 1 Jahr, 7 Monate')
+    expect(countdownLabel('2028-11-14')).toBe('noch 2 Jahre')
+    expect(countdownLabel('2029-01-20')).toBe('noch 2 Jahre, 2 Monate')
+    expect(countdownLabel('2027-02-26')).toBe('noch 3 Monate, 12 Tage')
+    expect(countdownLabel('2026-12-14')).toBe('noch 1 Monat')
+    expect(countdownLabel('2026-12-15')).toBe('noch 1 Monat, 1 Tag')
+    expect(countdownLabel('2026-12-13')).toBe('noch 29 Tage')
+    expect(countdownLabel('2026-11-16')).toBe('noch 2 Tage')
+  })
+  it('rückwärts mit „vor“', () => {
+    expect(countdownLabel('2025-11-14')).toBe('vor 1 Jahr')
+    expect(countdownLabel('2024-09-01')).toBe('vor 2 Jahren, 2 Monaten')
+    expect(countdownLabel('2026-10-14')).toBe('vor 1 Monat')
+  })
+  it('Monatsenden', () => {
+    expect(formatDuration('2026-01-31', '2026-03-01')).toBe('1 Monat, 1 Tag')
+    expect(formatDuration('2026-01-31', '2026-02-28')).toBe('28 Tage')
+    expect(formatDuration('2024-02-29', '2025-02-28')).toBe('11 Monate, 30 Tage')
+    expect(formatDuration('2024-02-29', '2025-03-01')).toBe('1 Jahr')
   })
 })
 

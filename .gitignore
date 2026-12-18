@@ -27,3 +27,6 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Lokale Arbeitsdateien des Supabase-Werkzeugs
+supabase/.temp/

@@ -45,7 +45,7 @@ function ReviewDetails({ data }: { data: ReviewData }) {
 
       {data.tasks_done.count > 0 && (
         <ReviewBlock title={`Erledigte Aufgaben (${data.tasks_done.count})`}>
-          <ul className="list-inside list-disc text-slate-700 dark:text-slate-200">
+          <ul className="list-inside list-disc wrap-anywhere text-slate-700 dark:text-slate-200">
             {data.tasks_done.titles.map((t, i) => (
               <li key={i}>{t}</li>
             ))}
@@ -63,7 +63,7 @@ function ReviewDetails({ data }: { data: ReviewData }) {
           <ul className="space-y-1">
             {events.map((e) => (
               <li key={e.id} className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 truncate">
+                <span className="title-clamp">
                   {e.completed && '✅ '}
                   {e.title}
                 </span>
@@ -88,7 +88,7 @@ function ReviewDetails({ data }: { data: ReviewData }) {
           <ul className="space-y-1">
             {data.habits.map((h) => (
               <li key={h.id} className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 truncate">
+                <span className="title-clamp">
                   {h.achieved ? '✅' : '❌'} {h.title}
                 </span>
                 <span className="shrink-0 text-slate-600 tabular-nums dark:text-slate-300">
@@ -104,7 +104,7 @@ function ReviewDetails({ data }: { data: ReviewData }) {
 
       {data.leftover.count > 0 && (
         <ReviewBlock title={`Liegengeblieben (${data.leftover.count})`}>
-          <ul className="list-inside list-disc text-slate-700 dark:text-slate-200">
+          <ul className="list-inside list-disc wrap-anywhere text-slate-700 dark:text-slate-200">
             {data.leftover.titles.map((t, i) => (
               <li key={i}>{t}</li>
             ))}
@@ -117,7 +117,7 @@ function ReviewDetails({ data }: { data: ReviewData }) {
           <ul className="space-y-1">
             {data.upcoming.map((u, i) => (
               <li key={i} className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 truncate">{u.title}</span>
+                <span className="title-clamp">{u.title}</span>
                 <span className="shrink-0 text-slate-600 dark:text-slate-300">{formatDate(u.date)}</span>
               </li>
             ))}
@@ -222,7 +222,7 @@ export default function AchievementsPage() {
           <ul className="card divide-y divide-slate-200 py-1 text-sm dark:divide-slate-800">
             {records.map(({ habit, state }) => (
               <li key={habit.id} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0 truncate font-medium">{habit.title}</span>
+                <span className="title-clamp font-medium">{habit.title}</span>
                 <span className="shrink-0 text-right text-slate-600 dark:text-slate-300">
                   {state.streak > 0 ? '🔥 ' : ''}
                   {state.streakLabel}
@@ -249,7 +249,7 @@ export default function AchievementsPage() {
             Dein erster Rückblick wird am Sonntagabend um 19 Uhr automatisch erstellt.
           </div>
         ) : (
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 gap-2">
             {data.reviews.map((r, i) => (
               <ReviewCard key={r.id} review={r} initiallyOpen={i === 0} />
             ))}
@@ -276,7 +276,7 @@ export default function AchievementsPage() {
                       style={{ backgroundColor: category?.color ?? '#64748b' }}
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">
+                      <span className="title-clamp block text-sm font-medium">
                         {e.type === 'appointment' ? '📅' : e.type === 'savings' ? '💰' : '🎯'} {e.title}
                       </span>
                       {category && !category.deleted_at && (

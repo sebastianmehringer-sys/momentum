@@ -35,7 +35,7 @@ export function EventCard({
         <span className="text-xl">{TYPE_EMOJI[event.type]}</span>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
-            <h3 className="truncate font-semibold">{event.title}</h3>
+            <h3 className="title-clamp font-semibold">{event.title}</h3>
             {event.due_date && (
               <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">{formatDate(event.due_date)}</span>
             )}
@@ -129,7 +129,7 @@ export default function EventsPage() {
             : 'Keine laufenden Ereignisse in dieser Auswahl.'}
         </div>
       ) : (
-        <div className="grid gap-3">
+        <div className="grid grid-cols-1 gap-3">
           {active.map((e) => (
             <EventCard
               key={e.id}
@@ -148,7 +148,7 @@ export default function EventsPage() {
             Erledigt ({done.length})
           </button>
           {showDone && (
-            <div className="mt-2 grid gap-3 opacity-70">
+            <div className="mt-2 grid grid-cols-1 gap-3 opacity-70">
               {done.map((e) => (
                 <EventCard
                   key={e.id}

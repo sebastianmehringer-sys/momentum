@@ -204,7 +204,7 @@ export function HabitCard({
           {state.doneToday && <Check className="h-6 w-6" />}
         </button>
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-semibold">{habit.title}</h3>
+          <h3 className="title-clamp font-semibold">{habit.title}</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {subtitle}
             {category && ` · ${category.emoji} ${category.name}`}
@@ -212,7 +212,8 @@ export function HabitCard({
         </div>
         <div className="shrink-0 text-right" title="Streak">
           <div className={`text-sm font-semibold ${state.streak > 0 ? '' : 'text-slate-400'}`}>
-            {state.streak > 0 ? '🔥' : '·'} {state.streakLabel}
+            {state.streak > 0 ? '🔥 ' : ''}
+            {state.streakLabel}
           </div>
         </div>
         {onEdit && (
@@ -289,7 +290,7 @@ export default function HabitsPage() {
           Noch keine Gewohnheiten. Leg deine erste an, z. B. „Gym, 3-mal pro Woche“.
         </div>
       ) : (
-        <div className="grid gap-3">
+        <div className="grid grid-cols-1 gap-3">
           {data.habits.map((h) => (
             <HabitCard
               key={h.id}

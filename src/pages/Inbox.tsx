@@ -120,7 +120,7 @@ export function TaskRow({
         {task.done && <Check className="h-4 w-4" />}
       </button>
       <button type="button" className="min-w-0 flex-1 py-1.5 text-left" onClick={onEdit} disabled={!onEdit}>
-        <span className={`block truncate text-sm ${task.done ? 'text-slate-400 line-through' : ''}`}>{task.title}</span>
+        <span className={`title-clamp block text-sm ${task.done ? 'text-slate-400 line-through' : ''}`}>{task.title}</span>
         {task.due_date && !task.done && (
           <span className={`block text-xs ${overdue ? 'font-medium text-red-600' : 'text-slate-500 dark:text-slate-400'}`}>
             {overdue ? 'überfällig · ' : ''}

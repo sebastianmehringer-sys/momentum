@@ -3,6 +3,7 @@ import {
   longestDailyStreak,
   longestWeeklyStreak,
   weekCount,
+  weeklyDueToday,
   weeklyStreak,
 } from '../../supabase/functions/_shared/core.ts'
 import type { Habit } from './db'
@@ -22,7 +23,7 @@ export interface HabitState {
   thisWeek: number
   /** Ziel pro Woche (täglich = 7) */
   weeklyGoal: number
-  /** Für heute nichts mehr zu tun (abgehakt oder Wochenziel schon erreicht) */
+  /** Für heute nichts mehr zu tun (abgehakt, Wochenziel erreicht oder bei Wochen-Gewohnheiten noch genug Zeit) */
   satisfied: boolean
 }
 
@@ -59,6 +60,7 @@ export function habitState(habit: Habit, checked: Set<string>, today: string): H
     doneToday,
     thisWeek,
     weeklyGoal,
-    satisfied: doneToday || thisWeek >= weeklyGoal,
+    // Wochen-Gewohnheit gilt erst als offen, wenn es knapp wird (gleiche Regel wie der Abend-Check)
+    satisfied: !weeklyDueToday(checked, weeklyGoal, today),
   }
 }
